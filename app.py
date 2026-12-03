@@ -1,13 +1,14 @@
 # Import Flask to build a simple web application.
 import os
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 import db
 from db import get_db
-from flask import Flask, render_template, abort, redirect, request, url_for
+from flask import Flask, render_template, abort, redirect, request, url_for, flash
 
 # Create the Flask application with its templates and static folders.
 app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(32)
 app.config["DATABASE"] = os.path.join(app.instance_path, "salon.sqlite")
 os.makedirs(app.instance_path, exist_ok=True)
 db.init_app(app)
@@ -93,32 +94,140 @@ def service_detail(service_id):
     return render_template("service_detail.html", service=service)
 
 
+def validate_service(form):
+    form_data = {
+        "name": form.get("name", ""),
+        "category": form.get("category", ""),
+        "duration_minutes": form.get("duration_minutes", ""),
+        "price": form.get("price", "")
+    }
+    name = form_data["name"].strip()
+
+    if not name:
+        return form_data, None, "Service name is required."
+    if len(name) > 80:
+        return form_data, None, "Service name cannot exceed 80 characters."
+
+    try:
+        duration_minutes = int(form_data["duration_minutes"])
+    except ValueError:
+        return form_data, None, "Duration must be between 15 and 240 minutes."
+
+    if not 15 <= duration_minutes <= 240:
+        return form_data, None, "Duration must be between 15 and 240 minutes."
+
+    try:
+        price = Decimal(form_data["price"])
+    except InvalidOperation:
+        return form_data, None, "Price must be a valid amount greater than $0.00."
+
+    if not price.is_finite() or price <= 0:
+        return form_data, None, "Price must be a valid amount greater than $0.00."
+
+    price_cents = int(price * 100)
+    if price_cents <= 0:
+        return form_data, None, "Price must be at least $0.01."
+
+    values = {
+        "name": name,
+        "category": form_data["category"].strip(),
+        "duration_minutes": duration_minutes,
+        "price_cents": price_cents
+    }
+    return form_data, values, None
+
+
+@app.route("/services/<int:service_id>/edit", methods=("GET", "POST"))
+def edit_service(service_id):
+    connection = get_db()
+    service = connection.execute(
+        "SELECT id, name, category, price_cents, duration_minutes "
+        "FROM services WHERE id = ?",
+        (service_id,)
+    ).fetchone()
+
+    if service is None:
+        abort(404, description="Service not found")
+
+    form_data = {
+        "name": service["name"],
+        "category": service["category"],
+        "duration_minutes": str(service["duration_minutes"]),
+        "price": "{:.2f}".format(service["price_cents"] / 100)
+    }
+    error = None
+
+    if request.method == "POST":
+        form_data, values, error = validate_service(request.form)
+        if error is not None:
+            return render_template(
+                "service_edit.html",
+                service=service,
+                form_data=form_data,
+                error=error
+            ), 400
+
+        connection.execute(
+            "UPDATE services "
+            "SET name = ?, category = ?, duration_minutes = ?, price_cents = ? "
+            "WHERE id = ?",
+            (
+                values["name"],
+                values["category"],
+                values["duration_minutes"],
+                values["price_cents"],
+                service_id
+            )
+        )
+        connection.commit()
+        flash("Service updated successfully.")
+        return redirect(url_for("services"))
+
+    return render_template(
+        "service_edit.html",
+        service=service,
+        form_data=form_data,
+        error=error
+    )
+
+
 @app.route("/admin/services/new", methods=("GET", "POST"))
 def new_service():
     if request.method == "POST":
-        name = request.form.get("name", "").strip()
-        if not name:
+        form_data, values, error = validate_service(request.form)
+        if error is not None:
             return render_template(
                 "service_new.html",
-                error="Service name is required."
+                form_data=form_data,
+                error=error
             ), 400
-
-        category = request.form["category"].strip()
-        duration_minutes = int(request.form["duration_minutes"])
-        price_cents = int(Decimal(request.form["price"]) * 100)
 
         connection = get_db()
         connection.execute(
             "INSERT INTO services "
             "(name, category, duration_minutes, price_cents) "
             "VALUES (?, ?, ?, ?)",
-            (name, category, duration_minutes, price_cents)
+            (
+                values["name"],
+                values["category"],
+                values["duration_minutes"],
+                values["price_cents"]
+            )
         )
         connection.commit()
 
         return redirect(url_for("services"))
 
-    return render_template("service_new.html")
+    return render_template(
+        "service_new.html",
+        form_data={
+            "name": "",
+            "category": "",
+            "duration_minutes": "",
+            "price": ""
+        },
+        error=None
+    )
 
 
 # Display the appointment booking form.
