@@ -191,6 +191,34 @@ def edit_service(service_id):
     )
 
 
+@app.route("/services/<int:service_id>/delete", methods=("POST",))
+def delete_service(service_id):
+    connection = get_db()
+    service = connection.execute(
+        "SELECT id FROM services WHERE id = ?",
+        (service_id,)
+    ).fetchone()
+
+    if service is None:
+        abort(404, description="Service not found")
+
+    appointment = connection.execute(
+        "SELECT 1 FROM appointments WHERE service_id = ? LIMIT 1",
+        (service_id,)
+    ).fetchone()
+    if appointment is not None:
+        flash("Cannot delete a service that has existing appointments.")
+        return redirect(url_for("services"))
+
+    connection.execute(
+        "DELETE FROM services WHERE id = ?",
+        (service_id,)
+    )
+    connection.commit()
+    flash("Service deleted successfully.")
+    return redirect(url_for("services"))
+
+
 @app.route("/admin/services/new", methods=("GET", "POST"))
 def new_service():
     if request.method == "POST":
