@@ -107,8 +107,8 @@ Open http://127.0.0.1:5000 in a web browser.
 Visiting /services/999 returns a custom 404 error page
 with a link back to the services list.
 
-### Current Limitations
+### Appointment Booking
 
-The application uses sample data. The booking form is
-for demonstration only. Database storage will be
-implemented in Week 4.
+Appointment bookings are saved in the SQLite database. The booking form
+validates the selected active service, date, time, full name, and email
+before saving a guest appointment.

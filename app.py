@@ -1,6 +1,8 @@
 # Import Flask to build a simple web application.
 import os
+import re
 from decimal import Decimal, InvalidOperation
+from datetime import date, datetime
 
 import db
 from db import get_db
@@ -258,13 +260,115 @@ def new_service():
     )
 
 
-# Display the appointment booking form.
-# Booking information will not be saved until Week 4.
-@app.route("/book")
+def validate_booking(form, connection):
+    form_data = {
+        "service": form.get("service", ""),
+        "date": form.get("date", ""),
+        "time": form.get("time", ""),
+        "name": form.get("name", ""),
+        "email": form.get("email", "")
+    }
+
+    try:
+        service_id = int(form_data["service"])
+    except ValueError:
+        return form_data, None, "Please select a valid service."
+
+    service = connection.execute(
+        "SELECT id FROM services WHERE id = ? AND active = 1",
+        (service_id,)
+    ).fetchone()
+    if service is None:
+        return form_data, None, "Please select an available service."
+
+    try:
+        appointment_date = datetime.strptime(form_data["date"], "%Y-%m-%d").date()
+    except ValueError:
+        return form_data, None, "Enter a valid appointment date."
+    if appointment_date.strftime("%Y-%m-%d") != form_data["date"]:
+        return form_data, None, "Enter a valid appointment date."
+    if appointment_date < date.today():
+        return form_data, None, "Appointment date cannot be in the past."
+
+    try:
+        appointment_time = datetime.strptime(form_data["time"], "%H:%M").time()
+    except ValueError:
+        return form_data, None, "Enter a valid appointment time."
+    if appointment_time.strftime("%H:%M") != form_data["time"]:
+        return form_data, None, "Enter a valid appointment time."
+
+    name = form_data["name"].strip()
+    if not name:
+        return form_data, None, "Full name is required."
+    if len(name) > 100:
+        return form_data, None, "Full name cannot exceed 100 characters."
+
+    email = form_data["email"].strip()
+    if len(email) > 254 or re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) is None:
+        return form_data, None, "Enter a valid email address."
+
+    values = {
+        "service_id": service_id,
+        "date": form_data["date"],
+        "time": form_data["time"],
+        "name": name,
+        "email": email
+    }
+    return form_data, values, None
+
+
+@app.route("/book", methods=("GET", "POST"))
 def book():
+    connection = get_db()
+    form_data = {
+        "service": "",
+        "date": "",
+        "time": "",
+        "name": "",
+        "email": ""
+    }
+    error = None
+
+    if request.method == "POST":
+        form_data, values, error = validate_booking(request.form, connection)
+        if error is not None:
+            services = connection.execute(
+                "SELECT id, name, price_cents FROM services "
+                "WHERE active = 1 ORDER BY name"
+            ).fetchall()
+            return render_template(
+                "book.html",
+                services=services,
+                form_data=form_data,
+                error=error
+            ), 400
+
+        connection.execute(
+            "INSERT INTO appointments "
+            "(user_id, service_id, client_name, client_email, date, time) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                None,
+                values["service_id"],
+                values["name"],
+                values["email"],
+                values["date"],
+                values["time"]
+            )
+        )
+        connection.commit()
+        flash("Your appointment booking was submitted successfully.")
+        return redirect(url_for("book"))
+
+    services = connection.execute(
+        "SELECT id, name, price_cents FROM services "
+        "WHERE active = 1 ORDER BY name"
+    ).fetchall()
     return render_template(
         "book.html",
-        services=SAMPLE_SERVICES
+        services=services,
+        form_data=form_data,
+        error=error
     )
 
 # Display the staff calendar with sample appointments.

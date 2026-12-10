@@ -22,9 +22,10 @@ CREATE TABLE services (
 
 CREATE TABLE appointments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
+    user_id INTEGER,
     service_id INTEGER NOT NULL,
     client_name TEXT NOT NULL,
+    client_email TEXT,
     date TEXT NOT NULL,
     time TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'pending',
