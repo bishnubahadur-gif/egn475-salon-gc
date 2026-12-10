@@ -19,6 +19,7 @@
             <th>Service</th>
             <th>Stylist</th>
             <th>Status</th>
+            <th>Actions</th>
         </tr>
     </thead>
     <tbody>
@@ -29,7 +30,23 @@
             <td>{{ appointment.client }}</td>
             <td>{{ appointment.service }}</td>
             <td>{{ appointment.stylist }}</td>
-            <td>{{ appointment.status }}</td>
+            <td>{{ appointment.status|title }}</td>
+            <td>
+                {% if appointment.status == "pending" %}
+                <form method="post"
+                      action="{{ url_for('update_appointment_status', appointment_id=appointment.id) }}">
+                    <button type="submit" name="status" value="confirmed">Confirm</button>
+                    <button type="submit" name="status" value="cancelled">Cancel</button>
+                </form>
+                {% elif appointment.status == "confirmed" %}
+                <form method="post"
+                      action="{{ url_for('update_appointment_status', appointment_id=appointment.id) }}">
+                    <button type="submit" name="status" value="cancelled">Cancel</button>
+                </form>
+                {% else %}
+                <span aria-label="No available status changes">&mdash;</span>
+                {% endif %}
+            </td>
         </tr>
         {% endfor %}
     </tbody>
@@ -37,9 +54,6 @@
 {% else %}
 <p>No appointments are scheduled.</p>
 {% endif %}
-
-<p><strong>Prototype only:</strong>
-Appointments are sample data and cannot be changed yet.</p>
 
 <a href="{{ url_for('services') }}">Back to Services</a>
 {% endblock %}

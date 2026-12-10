@@ -57,6 +57,12 @@ SAMPLE_APPOINTMENTS = [
     }
 ]
 
+APPOINTMENT_STATUS_TRANSITIONS = {
+    "pending": {"confirmed", "cancelled"},
+    "confirmed": {"cancelled"},
+    "cancelled": set()
+}
+
 # This route opens the home page when someone visits the main URL.
 @app.route("/")
 def home():
@@ -371,13 +377,50 @@ def book():
         error=error
     )
 
-# Display the staff calendar with sample appointments.
+# Display appointments stored in the database on the staff calendar.
 @app.route("/calendar")
 def calendar():
+    appointments = get_db().execute(
+        "SELECT a.id, a.client_name AS client, "
+        "COALESCE(s.name, 'Unknown service') AS service, "
+        "a.date, a.time, a.status, 'Unassigned' AS stylist "
+        "FROM appointments AS a "
+        "LEFT JOIN services AS s ON s.id = a.service_id "
+        "ORDER BY a.date, a.time, a.id"
+    ).fetchall()
+
     return render_template(
         "calendar.html",
-        appointments=SAMPLE_APPOINTMENTS
+        appointments=appointments
     )
+
+
+@app.route("/appointments/<int:appointment_id>/status", methods=("POST",))
+def update_appointment_status(appointment_id):
+    connection = get_db()
+    appointment = connection.execute(
+        "SELECT status FROM appointments WHERE id = ?",
+        (appointment_id,)
+    ).fetchone()
+
+    if appointment is None:
+        abort(404, description="Appointment not found")
+
+    new_status = request.form.get("status", "")
+    allowed_transitions = APPOINTMENT_STATUS_TRANSITIONS.get(
+        appointment["status"],
+        set()
+    )
+    if new_status not in allowed_transitions:
+        abort(400, description="Invalid appointment status transition")
+
+    connection.execute(
+        "UPDATE appointments SET status = ? WHERE id = ?",
+        (new_status, appointment_id)
+    )
+    connection.commit()
+    flash("Appointment status updated to {}.".format(new_status.title()))
+    return redirect(url_for("calendar"))
 
 # Display appointment history using sample data.
 @app.route("/appointments")

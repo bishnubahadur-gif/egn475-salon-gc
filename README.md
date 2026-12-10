@@ -112,3 +112,7 @@ with a link back to the services list.
 Appointment bookings are saved in the SQLite database. The booking form
 validates the selected active service, date, time, full name, and email
 before saving a guest appointment.
+
+The staff calendar lists appointments from the database. Staff can confirm
+or cancel pending appointments, or cancel confirmed appointments; cancelled
+appointments cannot be changed.
