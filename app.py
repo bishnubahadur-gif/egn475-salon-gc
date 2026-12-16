@@ -76,15 +76,28 @@ def about():
 # Display the salon's available services.
 @app.route("/services")
 def services():
-    services = get_db().execute(
-        "SELECT id, name, category, price_cents, duration_minutes, "
-        "duration_minutes AS duration "
-        "FROM services WHERE active = 1 ORDER BY name"
-    ).fetchall()
+    search = request.args.get("search", "").strip()
+    if search:
+        search_pattern = "%{}%".format(search)
+        services = get_db().execute(
+            "SELECT id, name, category, price_cents, duration_minutes, "
+            "duration_minutes AS duration "
+            "FROM services WHERE active = 1 "
+            "AND (name LIKE ? COLLATE NOCASE "
+            "OR category LIKE ? COLLATE NOCASE) ORDER BY name",
+            (search_pattern, search_pattern)
+        ).fetchall()
+    else:
+        services = get_db().execute(
+            "SELECT id, name, category, price_cents, duration_minutes, "
+            "duration_minutes AS duration "
+            "FROM services WHERE active = 1 ORDER BY name"
+        ).fetchall()
 
     return render_template(
         "services.html",
-        services=services
+        services=services,
+        search=search
     )
 # Display one salon service using its ID.
 @app.route("/services/<int:service_id>")

@@ -6,6 +6,22 @@
 <h1>Our Services</h1>
 <p>Explore our salon services and choose the one that suits you.</p>
 
+<form method="get" action="{{ url_for('services') }}">
+    <label for="service-search">Search services</label>
+    <fieldset role="group">
+        <input id="service-search"
+               type="search"
+               name="search"
+               value="{{ search }}"
+               placeholder="Search by service name or category">
+        <button type="submit">Search</button>
+        <a href="{{ url_for('services') }}" role="button" class="secondary">
+            Clear Search
+        </a>
+    </fieldset>
+</form>
+
+{% if services %}
 <table>
     <thead>
         <tr>
@@ -39,4 +55,12 @@
         {% endfor %}
     </tbody>
 </table>
+{% elif search %}
+<p role="status">
+    No services match "{{ search }}". Try another name or category, or select
+    Clear Search.
+</p>
+{% else %}
+<p>No services are currently available.</p>
+{% endif %}
 {% endblock %}
