@@ -7,6 +7,30 @@
     <title>{% block title %}Nexa Salon{% endblock %}</title>
     <link rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+    <style>
+        .status-badge {
+            display: inline-block;
+            padding: 0.125rem 0.625rem;
+            border: 1px solid currentColor;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+
+        .status-badge--confirmed {
+            color: #14532d;
+            background-color: #dcfce7;
+        }
+
+        .status-badge--pending {
+            color: #78350f;
+            background-color: #fef3c7;
+        }
+
+        .status-badge--cancelled {
+            color: #7f1d1d;
+            background-color: #fee2e2;
+        }
+    </style>
 </head>
 <body>
 <nav class="container" aria-label="Primary navigation">

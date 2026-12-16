@@ -61,6 +61,25 @@ class CalendarTests(unittest.TestCase):
         self.assertIn(b'value="confirmed">Confirm', response.data)
         self.assertIn(b'value="cancelled">Cancel', response.data)
 
+    def test_calendar_displays_color_coded_status_badges(self):
+        for status in ("confirmed", "pending", "cancelled"):
+            self.create_appointment(status)
+
+        response = self.client.get("/calendar")
+
+        self.assertEqual(response.status_code, 200)
+        for status in ("Confirmed", "Pending", "Cancelled"):
+            with self.subTest(status=status):
+                self.assertIn(
+                    (
+                        'class="status-badge status-badge--{}">'.format(
+                            status.lower()
+                        )
+                    ).encode(),
+                    response.data
+                )
+                self.assertIn(status.encode(), response.data)
+
     def test_allowed_status_transitions_update_and_redirect(self):
         transitions = (
             ("pending", "confirmed"),

@@ -30,7 +30,11 @@
             <td>{{ appointment.client }}</td>
             <td>{{ appointment.service }}</td>
             <td>{{ appointment.stylist }}</td>
-            <td>{{ appointment.status|title }}</td>
+            <td>
+                <span class="status-badge status-badge--{{ appointment.status }}">
+                    {{ appointment.status|title }}
+                </span>
+            </td>
             <td>
                 {% if appointment.status == "pending" %}
                 <form method="post"
