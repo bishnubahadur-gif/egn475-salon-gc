@@ -10,7 +10,7 @@ from flask import Flask, render_template, abort, redirect, request, url_for, fla
 
 # Create the Flask application with its templates and static folders.
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(32)
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev")
 app.config["DATABASE"] = os.path.join(app.instance_path, "salon.sqlite")
 os.makedirs(app.instance_path, exist_ok=True)
 db.init_app(app)
