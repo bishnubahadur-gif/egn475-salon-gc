@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Register | Nexa Salon{% endblock %}
+
+{% block content %}
+<h1>Create an Account</h1>
+
+{% if error %}
+<p role="alert">{{ error }}</p>
+{% endif %}
+
+<form method="post" action="{{ url_for('register') }}">
+    <label for="username">Username</label>
+    <input type="text"
+           id="username"
+           name="username"
+           value="{{ username }}"
+           minlength="3"
+           maxlength="32"
+           pattern="[A-Za-z0-9_]{3,32}"
+           autocomplete="username"
+           required>
+
+    <label for="password">Password</label>
+    <input type="password"
+           id="password"
+           name="password"
+           minlength="8"
+           autocomplete="new-password"
+           required>
+
+    <button type="submit">Register</button>
+</form>
+
+<p>Already have an account? <a href="{{ url_for('login') }}">Log in</a>.</p>
+{% endblock %}

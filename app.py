@@ -1,12 +1,14 @@
 # Import Flask to build a simple web application.
 import os
 import re
+import sqlite3
 from decimal import Decimal, InvalidOperation
 from datetime import date, datetime
 
 import db
 from db import get_db
-from flask import Flask, render_template, abort, redirect, request, url_for, flash
+from flask import Flask, render_template, abort, redirect, request, url_for, flash, session
+from werkzeug.security import check_password_hash, generate_password_hash
 
 # Create the Flask application with its templates and static folders.
 app = Flask(__name__)
@@ -67,6 +69,98 @@ APPOINTMENT_STATUS_TRANSITIONS = {
 @app.route("/")
 def home():
     return render_template("index.html")
+
+
+@app.route("/register", methods=("GET", "POST"))
+def register():
+    username = ""
+    error = None
+
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        if re.fullmatch(r"[A-Za-z0-9_]{3,32}", username) is None:
+            error = (
+                "Username must be 3-32 characters and contain only "
+                "letters, numbers, and underscores."
+            )
+        elif len(password) < 8:
+            error = "Password must be at least 8 characters long."
+
+        if error is not None:
+            return render_template(
+                "register.html",
+                username=username,
+                error=error
+            ), 400
+
+        connection = get_db()
+        try:
+            connection.execute(
+                "INSERT INTO users (username, password_hash, role) "
+                "VALUES (?, ?, ?)",
+                (
+                    username,
+                    generate_password_hash(password, method="scrypt"),
+                    "client"
+                )
+            )
+            connection.commit()
+        except sqlite3.IntegrityError:
+            connection.rollback()
+            return render_template(
+                "register.html",
+                username=username,
+                error="That username is taken"
+            ), 400
+
+        flash("Registration successful. Please log in.")
+        return redirect(url_for("login"))
+
+    return render_template(
+        "register.html",
+        username=username,
+        error=error
+    )
+
+
+@app.route("/login", methods=("GET", "POST"))
+def login():
+    username = ""
+    error = None
+
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        user = get_db().execute(
+            "SELECT id, password_hash FROM users WHERE username = ?",
+            (username,)
+        ).fetchone()
+
+        if user is None or not check_password_hash(user["password_hash"], password):
+            return render_template(
+                "login.html",
+                username=username,
+                error="Incorrect username or password"
+            ), 401
+
+        session.clear()
+        session["user_id"] = user["id"]
+        return redirect(url_for("home"))
+
+    return render_template(
+        "login.html",
+        username=username,
+        error=error
+    )
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("home"))
+
 
 # This route opens the About page when someone visits /about.
 @app.route("/about")

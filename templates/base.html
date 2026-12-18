@@ -44,6 +44,12 @@
             <li><a href="{{ url_for('appointments') }}">My Appointments</a></li>
             <li><a href="{{ url_for('calendar') }}">Staff Calendar</a></li>
             <li><a href="{{ url_for('new_service') }}">Add Service</a></li>
+            {% if session.get("user_id") %}
+            <li><a href="{{ url_for('logout') }}">Log out</a></li>
+            {% else %}
+            <li><a href="{{ url_for('login') }}">Log in</a></li>
+            <li><a href="{{ url_for('register') }}">Register</a></li>
+            {% endif %}
         </ul>
     </nav>
 

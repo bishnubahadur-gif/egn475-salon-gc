@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Log in | Nexa Salon{% endblock %}
+
+{% block content %}
+<h1>Log in</h1>
+
+{% if error %}
+<p role="alert">{{ error }}</p>
+{% endif %}
+
+<form method="post" action="{{ url_for('login') }}">
+    <label for="username">Username</label>
+    <input type="text"
+           id="username"
+           name="username"
+           value="{{ username }}"
+           autocomplete="username"
+           required>
+
+    <label for="password">Password</label>
+    <input type="password"
+           id="password"
+           name="password"
+           autocomplete="current-password"
+           required>
+
+    <button type="submit">Log in</button>
+</form>
+
+<p>Need an account? <a href="{{ url_for('register') }}">Register</a>.</p>
+{% endblock %}

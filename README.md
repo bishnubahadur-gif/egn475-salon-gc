@@ -96,6 +96,8 @@ Open http://127.0.0.1:5000 in a web browser.
 | Screen | Route |
 | --- | --- |
 | Home | / |
+| Register | /register |
+| Log in / log out | /login, /logout |
 | Services | /services |
 | Service Details | /services/1 |
 | Book Appointment | /book |
@@ -116,6 +118,13 @@ before saving a guest appointment.
 The staff calendar lists appointments from the database. Staff can confirm
 or cancel pending appointments, or cancel confirmed appointments; cancelled
 appointments cannot be changed.
+
+### Account Registration and Login
+
+Registration validates usernames and requires passwords of at least eight
+characters. Passwords are stored with Werkzeug scrypt hashes, and public
+registration always assigns the client role. Successful login stores only the
+user ID in the Flask session. Existing routes are not yet protected by login.
 
 ### Database Initialization
 
