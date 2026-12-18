@@ -116,3 +116,16 @@ before saving a guest appointment.
 The staff calendar lists appointments from the database. Staff can confirm
 or cancel pending appointments, or cancel confirmed appointments; cancelled
 appointments cannot be changed.
+
+### Database Initialization
+
+Before initializing a fresh database, set both `STAFF_PASSWORD` and
+`DEMO_CLIENT_PASSWORD` in the environment using a secure local method, then run
+`python -m flask --app app init-db`. The command creates the tables and service
+data from `schema.sql`, then creates the seeded client and staff accounts with
+Werkzeug scrypt password hashes. The three demo clients share the configured
+demo password, but each account receives its own generated hash.
+
+The current schema script drops and recreates its tables. Back up any existing
+database before running this command against it. Both passwords are validated
+before the reset begins.

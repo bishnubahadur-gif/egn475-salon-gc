@@ -14,6 +14,10 @@ class CalendarTests(unittest.TestCase):
         app.config["DATABASE"] = self.database_path
         with app.app_context():
             db.init_db()
+            db.seed_users_and_appointments(
+                "calendar-demo-password",
+                "calendar-staff-password"
+            )
         self.client = app.test_client()
 
     def tearDown(self):
