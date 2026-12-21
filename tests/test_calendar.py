@@ -19,6 +19,8 @@ class CalendarTests(unittest.TestCase):
                 "calendar-staff-password"
             )
         self.client = app.test_client()
+        with self.client.session_transaction() as session:
+            session["user_id"] = 4
 
     def tearDown(self):
         with app.app_context():

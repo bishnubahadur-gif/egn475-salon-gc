@@ -2,12 +2,13 @@
 import os
 import re
 import sqlite3
+from functools import wraps
 from decimal import Decimal, InvalidOperation
 from datetime import date, datetime
 
 import db
 from db import get_db
-from flask import Flask, render_template, abort, redirect, request, url_for, flash, session
+from flask import Flask, render_template, abort, redirect, request, url_for, flash, session, g
 from werkzeug.security import check_password_hash, generate_password_hash
 
 # Create the Flask application with its templates and static folders.
@@ -16,6 +17,42 @@ app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev")
 app.config["DATABASE"] = os.path.join(app.instance_path, "salon.sqlite")
 os.makedirs(app.instance_path, exist_ok=True)
 db.init_app(app)
+
+
+@app.before_request
+def load_logged_in_user():
+    user_id = session.get("user_id")
+    g.user = None
+
+    if user_id is not None:
+        g.user = get_db().execute(
+            "SELECT id, username, role FROM users WHERE id = ?",
+            (user_id,)
+        ).fetchone()
+        if g.user is None:
+            session.clear()
+
+
+def login_required(view):
+    @wraps(view)
+    def wrapped_view(*args, **kwargs):
+        if g.user is None:
+            return redirect(url_for("login"))
+        return view(*args, **kwargs)
+
+    return wrapped_view
+
+
+def staff_required(view):
+    @wraps(view)
+    def wrapped_view(*args, **kwargs):
+        if g.user is None:
+            return redirect(url_for("login"))
+        if g.user["role"] != "staff":
+            abort(403)
+        return view(*args, **kwargs)
+
+    return wrapped_view
 
 
 # Sample salon services for the Flask prototype.
@@ -28,37 +65,6 @@ SAMPLE_SERVICES = [
     {"id": 5, "name": "Deep Conditioning", "category": "Treatment", "price_cents": 4500, "duration": 45},
     {"id": 6, "name": "Blow Dry", "category": "Styling", "price_cents": 3000, "duration": 30},
 ]
-# Sample appointments for the staff calendar.
-SAMPLE_APPOINTMENTS = [
-    {
-        "id": 1,
-        "client": "Maya Patel",
-        "service": "Haircut",
-        "date": "2026-11-18",
-        "time": "10:00 AM",
-        "stylist": "Alex",
-        "status": "Pending"
-    },
-    {
-        "id": 2,
-        "client": "Jordan Lee",
-        "service": "Hair Styling",
-        "date": "2026-11-18",
-        "time": "11:30 AM",
-        "stylist": "Sam",
-        "status": "Confirmed"
-    },
-    {
-        "id": 3,
-        "client": "Sofia Garcia",
-        "service": "Hair Coloring",
-        "date": "2026-11-18",
-        "time": "2:00 PM",
-        "stylist": "Taylor",
-        "status": "Confirmed"
-    }
-]
-
 APPOINTMENT_STATUS_TRANSITIONS = {
     "pending": {"confirmed", "cancelled"},
     "confirmed": {"cancelled"},
@@ -253,6 +259,7 @@ def validate_service(form):
 
 
 @app.route("/services/<int:service_id>/edit", methods=("GET", "POST"))
+@staff_required
 def edit_service(service_id):
     connection = get_db()
     service = connection.execute(
@@ -307,6 +314,7 @@ def edit_service(service_id):
 
 
 @app.route("/services/<int:service_id>/delete", methods=("POST",))
+@staff_required
 def delete_service(service_id):
     connection = get_db()
     service = connection.execute(
@@ -335,6 +343,7 @@ def delete_service(service_id):
 
 
 @app.route("/admin/services/new", methods=("GET", "POST"))
+@staff_required
 def new_service():
     if request.method == "POST":
         form_data, values, error = validate_service(request.form)
@@ -461,7 +470,11 @@ def book():
             "(user_id, service_id, client_name, client_email, date, time) "
             "VALUES (?, ?, ?, ?, ?, ?)",
             (
-                None,
+                (
+                    g.user["id"]
+                    if g.user is not None and g.user["role"] == "client"
+                    else None
+                ),
                 values["service_id"],
                 values["name"],
                 values["email"],
@@ -486,6 +499,7 @@ def book():
 
 # Display appointments stored in the database on the staff calendar.
 @app.route("/calendar")
+@staff_required
 def calendar():
     appointments = get_db().execute(
         "SELECT a.id, a.client_name AS client, "
@@ -503,6 +517,7 @@ def calendar():
 
 
 @app.route("/appointments/<int:appointment_id>/status", methods=("POST",))
+@staff_required
 def update_appointment_status(appointment_id):
     connection = get_db()
     appointment = connection.execute(
@@ -529,14 +544,27 @@ def update_appointment_status(appointment_id):
     flash("Appointment status updated to {}.".format(new_status.title()))
     return redirect(url_for("calendar"))
 
-# Display appointment history using sample data.
 @app.route("/appointments")
+@login_required
 def appointments():
+    appointments = get_db().execute(
+        "SELECT a.client_name AS client, s.name AS service, "
+        "a.date, a.time, a.status "
+        "FROM appointments AS a "
+        "JOIN services AS s ON s.id = a.service_id "
+        "WHERE a.user_id = ? ORDER BY a.date, a.time, a.id",
+        (g.user["id"],)
+    ).fetchall()
     return render_template(
         "appointments.html",
-        appointments=SAMPLE_APPOINTMENTS
+        appointments=appointments
     )
 # Display a custom 404 error page.
 @app.errorhandler(404)
 def page_not_found(error):
     return render_template("404.html"), 404
+
+
+@app.errorhandler(403)
+def forbidden(error):
+    return render_template("403.html"), 403

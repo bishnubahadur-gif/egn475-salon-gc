@@ -5,7 +5,7 @@
 
 {% block content %}
 <h1>My Appointments</h1>
-<p>View sample salon appointment history.</p>
+<p>View appointments associated with your account.</p>
 
 {% if appointments %}
 <table>
@@ -25,7 +25,7 @@
             <td>{{ appointment.service }}</td>
             <td>{{ appointment.date }}</td>
             <td>{{ appointment.time }}</td>
-            <td>{{ appointment.status }}</td>
+            <td>{{ appointment.status|title }}</td>
         </tr>
         {% endfor %}
     </tbody>
@@ -33,9 +33,6 @@
 {% else %}
 <p>No appointments found.</p>
 {% endif %}
-
-<p><strong>Prototype only:</strong>
-These are sample appointments. No personal booking lookup is available yet.</p>
 
 <a href="{{ url_for('services') }}">Back to Services</a>
 {% endblock %}

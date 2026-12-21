@@ -41,10 +41,13 @@
             <li><a href="{{ url_for('home') }}">Home</a></li>
             <li><a href="{{ url_for('services') }}">Services</a></li>
             <li><a href="{{ url_for('book') }}">Book</a></li>
+            {% if g.user and g.user["role"] == "client" %}
             <li><a href="{{ url_for('appointments') }}">My Appointments</a></li>
+            {% elif g.user and g.user["role"] == "staff" %}
             <li><a href="{{ url_for('calendar') }}">Staff Calendar</a></li>
             <li><a href="{{ url_for('new_service') }}">Add Service</a></li>
-            {% if session.get("user_id") %}
+            {% endif %}
+            {% if g.user %}
             <li><a href="{{ url_for('logout') }}">Log out</a></li>
             {% else %}
             <li><a href="{{ url_for('login') }}">Log in</a></li>

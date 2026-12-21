@@ -14,7 +14,13 @@ class ServicesTests(unittest.TestCase):
         app.config["DATABASE"] = self.database_path
         with app.app_context():
             db.init_db()
+            db.seed_users_and_appointments(
+                "services-demo-password",
+                "services-staff-password"
+            )
         self.client = app.test_client()
+        with self.client.session_transaction() as session:
+            session["user_id"] = 4
 
     def tearDown(self):
         with app.app_context():
@@ -57,6 +63,24 @@ class ServicesTests(unittest.TestCase):
     def test_details_edit_and_delete_actions_still_work(self):
         self.assertEqual(self.client.get("/services/1").status_code, 200)
         self.assertEqual(self.client.get("/services/1/edit").status_code, 200)
+        self.assertEqual(self.client.get("/admin/services/new").status_code, 200)
+
+        create_response = self.client.post(
+            "/admin/services/new",
+            data={
+                "name": "Scalp Massage",
+                "category": "Treatment",
+                "duration_minutes": "30",
+                "price": "25.00"
+            }
+        )
+        self.assertEqual(create_response.status_code, 302)
+        with app.app_context():
+            created = db.get_db().execute(
+                "SELECT id FROM services WHERE name = ?",
+                ("Scalp Massage",)
+            ).fetchone()
+        self.assertIsNotNone(created)
 
         response = self.client.post("/services/6/delete")
 

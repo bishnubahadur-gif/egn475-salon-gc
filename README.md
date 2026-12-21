@@ -124,7 +124,10 @@ appointments cannot be changed.
 Registration validates usernames and requires passwords of at least eight
 characters. Passwords are stored with Werkzeug scrypt hashes, and public
 registration always assigns the client role. Successful login stores only the
-user ID in the Flask session. Existing routes are not yet protected by login.
+user ID in the Flask session. Staff-only service management, the staff
+calendar, and appointment status updates require a staff account. Clients must
+log in to view their own appointments; bookings made while logged in as a
+client are associated with that account. Guest booking remains available.
 
 ### Database Initialization
 
