@@ -16,6 +16,7 @@
             <th>Date</th>
             <th>Time</th>
             <th>Status</th>
+            <th>Action</th>
         </tr>
     </thead>
     <tbody>
@@ -29,6 +30,18 @@
                 <span class="status-badge status-badge--{{ appointment.status }}">
                     {{ appointment.status|title }}
                 </span>
+            </td>
+            <td>
+                {% if appointment.can_cancel %}
+                <form method="post"
+                      action="{{ url_for('cancel_appointment', appointment_id=appointment.id) }}"
+                      class="inline-form"
+                      onsubmit="return confirm('Cancel this appointment?');">
+                    <button type="submit" class="secondary">Cancel Appointment</button>
+                </form>
+                {% else %}
+                <span aria-label="Cancellation unavailable">&mdash;</span>
+                {% endif %}
             </td>
         </tr>
         {% endfor %}

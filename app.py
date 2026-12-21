@@ -554,8 +554,11 @@ def update_appointment_status(appointment_id):
 @login_required
 def appointments():
     appointments = get_db().execute(
-        "SELECT a.client_name AS client, s.name AS service, "
-        "a.date, a.time, a.status "
+        "SELECT a.id, a.client_name AS client, s.name AS service, "
+        "a.date, a.time, a.status, "
+        "CASE WHEN a.status IN ('pending', 'confirmed') "
+        "AND datetime(a.date || ' ' || a.time) > datetime('now', 'localtime') "
+        "THEN 1 ELSE 0 END AS can_cancel "
         "FROM appointments AS a "
         "JOIN services AS s ON s.id = a.service_id "
         "WHERE a.user_id = ? ORDER BY a.date, a.time, a.id",
@@ -565,6 +568,58 @@ def appointments():
         "appointments.html",
         appointments=appointments
     )
+
+
+@app.route("/appointments/<int:appointment_id>/cancel", methods=("POST",))
+@login_required
+def cancel_appointment(appointment_id):
+    if g.user["role"] != "client":
+        abort(403)
+
+    connection = get_db()
+    appointment = connection.execute(
+        "SELECT status, date, time FROM appointments "
+        "WHERE id = ? AND user_id = ?",
+        (appointment_id, g.user["id"])
+    ).fetchone()
+    if appointment is None:
+        abort(404, description="Appointment not found")
+
+    if appointment["status"] not in {"pending", "confirmed"}:
+        flash("This appointment is no longer eligible for cancellation.", "error")
+        return redirect(url_for("appointments"))
+
+    appointment_datetime = datetime.strptime(
+        "{} {}".format(appointment["date"], appointment["time"]),
+        "%Y-%m-%d %H:%M"
+    )
+    if appointment_datetime <= datetime.now():
+        flash("Past appointments cannot be cancelled.", "error")
+        return redirect(url_for("appointments"))
+
+    updated = connection.execute(
+        "UPDATE appointments SET status = ? "
+        "WHERE id = ? AND user_id = ? "
+        "AND status IN (?, ?) "
+        "AND datetime(date || ' ' || time) > datetime(?)",
+        (
+            "cancelled",
+            appointment_id,
+            g.user["id"],
+            "pending",
+            "confirmed",
+            datetime.now().isoformat(sep=" ")
+        )
+    )
+    connection.commit()
+    if updated.rowcount != 1:
+        flash("This appointment is no longer eligible for cancellation.", "error")
+        return redirect(url_for("appointments"))
+
+    flash("Your appointment was cancelled successfully.", "success")
+    return redirect(url_for("appointments"))
+
+
 # Display a custom 404 error page.
 @app.errorhandler(404)
 def page_not_found(error):
