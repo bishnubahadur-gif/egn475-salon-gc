@@ -1,0 +1,193 @@
+:root {
+    --salon-ink: #24303d;
+    --salon-muted: #526171;
+    --salon-border: #d4dce4;
+    --salon-success-text: #14532d;
+    --salon-success-bg: #dcfce7;
+    --salon-error-text: #7f1d1d;
+    --salon-error-bg: #fee2e2;
+    --salon-info-text: #1e3a5f;
+    --salon-info-bg: #e8f1fb;
+}
+
+body {
+    color: var(--salon-ink);
+}
+
+.site-nav {
+    align-items: center;
+    border-bottom: 1px solid var(--salon-border);
+    gap: 1rem;
+    padding-block: 0.75rem;
+}
+
+.site-nav ul {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    margin: 0;
+}
+
+.site-nav ul:last-child {
+    justify-content: flex-end;
+}
+
+.site-nav a {
+    display: inline-block;
+    padding-block: 0.35rem;
+}
+
+.site-nav .site-brand {
+    color: var(--salon-ink);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-decoration: none;
+}
+
+.page {
+    padding-block: clamp(1.5rem, 4vw, 3rem);
+}
+
+.page h1 {
+    font-size: clamp(1.8rem, 5vw, 2.5rem);
+    margin-bottom: 0.5rem;
+}
+
+.page h1 + p {
+    color: var(--salon-muted);
+    margin-bottom: 1.5rem;
+}
+
+.page form {
+    margin-bottom: 1.5rem;
+}
+
+.page > form {
+    max-width: 42rem;
+}
+
+.action-row {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.inline-form {
+    display: inline;
+}
+
+.page input,
+.page select {
+    margin-bottom: 1rem;
+}
+
+.page button,
+.page [role="button"] {
+    min-height: 2.75rem;
+}
+
+.page table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+}
+
+.page td,
+.page th {
+    vertical-align: middle;
+}
+
+.page td form {
+    margin: 0;
+}
+
+.page td button {
+    margin: 0.15rem;
+}
+
+.page a:not([role="button"]) {
+    text-underline-offset: 0.15em;
+}
+
+.page [role="alert"],
+.flash--error {
+    background: var(--salon-error-bg);
+    border: 1px solid #b91c1c;
+    border-radius: var(--pico-border-radius);
+    color: var(--salon-error-text);
+    padding: 0.75rem 1rem;
+}
+
+.flash--success {
+    background: var(--salon-success-bg);
+    border: 1px solid #15803d;
+    border-radius: var(--pico-border-radius);
+    color: var(--salon-success-text);
+    padding: 0.75rem 1rem;
+}
+
+.flash--message,
+.page [role="status"] {
+    background: var(--salon-info-bg);
+    border: 1px solid #2563a6;
+    border-radius: var(--pico-border-radius);
+    color: var(--salon-info-text);
+    padding: 0.75rem 1rem;
+}
+
+.status-badge {
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    display: inline-block;
+    font-weight: 600;
+    padding: 0.125rem 0.625rem;
+}
+
+.status-badge--confirmed {
+    background-color: var(--salon-success-bg);
+    color: var(--salon-success-text);
+}
+
+.status-badge--pending {
+    background-color: #fef3c7;
+    color: #78350f;
+}
+
+.status-badge--cancelled {
+    background-color: var(--salon-error-bg);
+    color: var(--salon-error-text);
+}
+
+@media (max-width: 700px) {
+    .site-nav {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .site-nav ul,
+    .site-nav ul:last-child {
+        justify-content: flex-start;
+        width: 100%;
+    }
+
+    .site-nav ul:last-child {
+        gap: 0.25rem 0.6rem;
+    }
+
+    .page fieldset[role="group"] {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .page fieldset[role="group"] > * {
+        margin-bottom: 0.5rem;
+        width: 100%;
+    }
+
+    .page td form button {
+        display: inline-block;
+        width: auto;
+    }
+}

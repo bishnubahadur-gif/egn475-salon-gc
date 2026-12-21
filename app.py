@@ -121,7 +121,7 @@ def register():
                 error="That username is taken"
             ), 400
 
-        flash("Registration successful. Please log in.")
+        flash("Registration successful. Please log in.", "success")
         return redirect(url_for("login"))
 
     return render_template(
@@ -302,7 +302,7 @@ def edit_service(service_id):
             )
         )
         connection.commit()
-        flash("Service updated successfully.")
+        flash("Service updated successfully.", "success")
         return redirect(url_for("services"))
 
     return render_template(
@@ -330,7 +330,10 @@ def delete_service(service_id):
         (service_id,)
     ).fetchone()
     if appointment is not None:
-        flash("Cannot delete a service that has existing appointments.")
+        flash(
+            "Cannot delete a service that has existing appointments.",
+            "error"
+        )
         return redirect(url_for("services"))
 
     connection.execute(
@@ -338,7 +341,7 @@ def delete_service(service_id):
         (service_id,)
     )
     connection.commit()
-    flash("Service deleted successfully.")
+    flash("Service deleted successfully.", "success")
     return redirect(url_for("services"))
 
 
@@ -483,7 +486,7 @@ def book():
             )
         )
         connection.commit()
-        flash("Your appointment booking was submitted successfully.")
+        flash("Your appointment booking was submitted successfully.", "success")
         return redirect(url_for("book"))
 
     services = connection.execute(
@@ -541,7 +544,10 @@ def update_appointment_status(appointment_id):
         (new_status, appointment_id)
     )
     connection.commit()
-    flash("Appointment status updated to {}.".format(new_status.title()))
+    flash(
+        "Appointment status updated to {}.".format(new_status.title()),
+        "success"
+    )
     return redirect(url_for("calendar"))
 
 @app.route("/appointments")

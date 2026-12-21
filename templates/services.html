@@ -47,7 +47,7 @@
                 </a>
                 <form method="post"
                       action="{{ url_for('delete_service', service_id=service.id) }}"
-                      style="display: inline;"
+                      class="inline-form"
                       onsubmit="return confirm('Are you sure you want to delete this service?');">
                     <button type="submit" class="secondary">Delete</button>
                 </form>

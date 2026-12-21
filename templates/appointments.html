@@ -25,7 +25,11 @@
             <td>{{ appointment.service }}</td>
             <td>{{ appointment.date }}</td>
             <td>{{ appointment.time }}</td>
-            <td>{{ appointment.status|title }}</td>
+            <td>
+                <span class="status-badge status-badge--{{ appointment.status }}">
+                    {{ appointment.status|title }}
+                </span>
+            </td>
         </tr>
         {% endfor %}
     </tbody>
@@ -34,5 +38,7 @@
 <p>No appointments found.</p>
 {% endif %}
 
-<a href="{{ url_for('services') }}">Back to Services</a>
+<a href="{{ url_for('services') }}" role="button" class="secondary">
+    Back to Services
+</a>
 {% endblock %}
