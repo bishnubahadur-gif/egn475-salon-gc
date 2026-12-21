@@ -56,6 +56,43 @@ class BookingTests(unittest.TestCase):
         self.assertEqual(appointment["client_email"], "taylor@example.com")
         self.assertEqual(appointment["time"], "10:30")
 
+    def test_authenticated_client_booking_redirects_to_appointments(self):
+        with app.app_context():
+            cursor = db.get_db().execute(
+                "INSERT INTO users (username, password_hash, role) "
+                "VALUES (?, ?, ?)",
+                ("booking_client", "test-hash", "client")
+            )
+            db.get_db().commit()
+            user_id = cursor.lastrowid
+
+        with self.client.session_transaction() as session:
+            session["user_id"] = user_id
+
+        response = self.client.post(
+            "/book",
+            data=self.valid_booking()
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"], "/appointments")
+        appointments_page = self.client.get(response.headers["Location"])
+        self.assertEqual(appointments_page.status_code, 200)
+        self.assertIn(
+            b"Your appointment booking was submitted successfully.",
+            appointments_page.data
+        )
+        self.assertIn(b"Taylor Morgan", appointments_page.data)
+        self.assertIn(b"Haircut", appointments_page.data)
+        self.assertIn(b"Pending", appointments_page.data)
+        with app.app_context():
+            appointment = db.get_db().execute(
+                "SELECT user_id, status FROM appointments WHERE client_email = ?",
+                ("taylor@example.com",)
+            ).fetchone()
+        self.assertEqual(appointment["user_id"], user_id)
+        self.assertEqual(appointment["status"], "pending")
+
     def test_invalid_booking_is_rejected_and_values_are_preserved(self):
         invalid_cases = (
             ("service", "9999"),

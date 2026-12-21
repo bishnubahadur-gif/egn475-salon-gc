@@ -487,6 +487,8 @@ def book():
         )
         connection.commit()
         flash("Your appointment booking was submitted successfully.", "success")
+        if g.user is not None and g.user["role"] == "client":
+            return redirect(url_for("appointments"))
         return redirect(url_for("book"))
 
     services = connection.execute(
