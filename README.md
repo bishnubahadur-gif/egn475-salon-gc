@@ -141,3 +141,29 @@ demo password, but each account receives its own generated hash.
 The current schema script drops and recreates its tables. Back up any existing
 database before running this command against it. Both passwords are validated
 before the reset begins.
+
+### PythonAnywhere Deployment (Week 8 Assignment 8.1)
+
+Configure `SECRET_KEY` in the deployment environment before the Flask
+application is imported. The application falls back to `"dev"` only as a
+development convenience; do not rely on that fallback for a deployed site or
+commit a real secret to the repository.
+
+The SQLite database path is an absolute path named `salon.sqlite` inside
+Flask's instance folder. On PythonAnywhere, keep the project instance folder
+private and writable by the web app. The `.gitignore` excludes `.venv/`,
+`instance/`, and Python `__pycache__/` directories.
+
+The fictional seeded accounts are created only when the database is
+initialized. Set both `DEMO_CLIENT_PASSWORD` and `STAFF_PASSWORD` securely in
+the environment for the initialization command:
+
+```bash
+python -m flask --app app init-db
+```
+
+`DEMO_CLIENT_PASSWORD` is shared by the three seeded demo clients, and
+`STAFF_PASSWORD` is used for the seeded `staff` account. These variables are
+not required for ordinary app startup. `init-db` drops and recreates the
+schema, so run it only when setting up a new database or after making a backup
+and intentionally resetting an existing one.

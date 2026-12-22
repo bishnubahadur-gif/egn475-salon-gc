@@ -14,7 +14,9 @@ from werkzeug.security import check_password_hash, generate_password_hash
 # Create the Flask application with its templates and static folders.
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev")
-app.config["DATABASE"] = os.path.join(app.instance_path, "salon.sqlite")
+app.config["DATABASE"] = os.path.abspath(
+    os.path.join(app.instance_path, "salon.sqlite")
+)
 os.makedirs(app.instance_path, exist_ok=True)
 db.init_app(app)
 
