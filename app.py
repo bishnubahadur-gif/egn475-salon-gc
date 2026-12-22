@@ -70,6 +70,7 @@ APPOINTMENT_STATUS_TRANSITIONS = {
     "confirmed": {"cancelled"},
     "cancelled": set()
 }
+MAX_PRICE_CENTS = (1 << 63) - 1
 
 # This route opens the home page when someone visits the main URL.
 @app.route("/")
@@ -244,6 +245,9 @@ def validate_service(form):
 
     if not price.is_finite() or price <= 0:
         return form_data, None, "Price must be a valid amount greater than $0.00."
+
+    if price > Decimal(MAX_PRICE_CENTS) / Decimal(100):
+        return form_data, None, "Price exceeds the maximum supported amount."
 
     price_cents = int(price * 100)
     if price_cents <= 0:
