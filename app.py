@@ -399,6 +399,9 @@ def validate_booking(form, connection):
     except ValueError:
         return form_data, None, "Please select a valid service."
 
+    if not 1 <= service_id <= (1 << 63) - 1:
+        return form_data, None, "Please select a valid service."
+
     service = connection.execute(
         "SELECT id FROM services WHERE id = ? AND active = 1",
         (service_id,)
