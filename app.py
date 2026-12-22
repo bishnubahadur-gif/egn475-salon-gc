@@ -224,11 +224,14 @@ def validate_service(form):
         "price": form.get("price", "")
     }
     name = form_data["name"].strip()
+    category = form_data["category"].strip()
 
     if not name:
         return form_data, None, "Service name is required."
     if len(name) > 80:
         return form_data, None, "Service name cannot exceed 80 characters."
+    if not category:
+        return form_data, None, "Service category is required."
 
     try:
         duration_minutes = int(form_data["duration_minutes"])
@@ -255,7 +258,7 @@ def validate_service(form):
 
     values = {
         "name": name,
-        "category": form_data["category"].strip(),
+        "category": category,
         "duration_minutes": duration_minutes,
         "price_cents": price_cents
     }
