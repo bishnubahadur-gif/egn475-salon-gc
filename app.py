@@ -413,13 +413,14 @@ def validate_booking(form, connection):
     if service is None:
         return form_data, None, "Please select an available service."
 
+    current_datetime = datetime.now()
     try:
         appointment_date = datetime.strptime(form_data["date"], "%Y-%m-%d").date()
     except ValueError:
         return form_data, None, "Enter a valid appointment date."
     if appointment_date.strftime("%Y-%m-%d") != form_data["date"]:
         return form_data, None, "Enter a valid appointment date."
-    if appointment_date < date.today():
+    if appointment_date < current_datetime.date():
         return form_data, None, "Appointment date cannot be in the past."
 
     try:
@@ -428,6 +429,8 @@ def validate_booking(form, connection):
         return form_data, None, "Enter a valid appointment time."
     if appointment_time.strftime("%H:%M") != form_data["time"]:
         return form_data, None, "Enter a valid appointment time."
+    if datetime.combine(appointment_date, appointment_time) <= current_datetime:
+        return form_data, None, "Appointment date and time must be in the future."
 
     name = form_data["name"].strip()
     if not name:
