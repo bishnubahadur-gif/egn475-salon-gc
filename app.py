@@ -468,6 +468,35 @@ def book():
                 error=error
             ), 400
 
+        connection.execute("BEGIN IMMEDIATE")
+        existing_appointment = connection.execute(
+            "SELECT 1 FROM appointments "
+            "WHERE service_id = ? AND date = ? AND time = ? "
+            "AND status IN (?, ?) LIMIT 1",
+            (
+                values["service_id"],
+                values["date"],
+                values["time"],
+                "pending",
+                "confirmed"
+            )
+        ).fetchone()
+        if existing_appointment is not None:
+            connection.rollback()
+            services = connection.execute(
+                "SELECT id, name, price_cents FROM services "
+                "WHERE active = 1 ORDER BY name"
+            ).fetchall()
+            return render_template(
+                "book.html",
+                services=services,
+                form_data=form_data,
+                error=(
+                    "That appointment time is already booked. "
+                    "Please choose another time."
+                )
+            ), 400
+
         connection.execute(
             "INSERT INTO appointments "
             "(user_id, service_id, client_name, client_email, date, time) "

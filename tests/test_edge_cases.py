@@ -60,8 +60,57 @@ def test_duplicate_appointment_slot_rejected(app, client, login):
     first = valid_booking("first@example.test")
     second = valid_booking("second@example.test")
 
-    client.post("/book", data=first)
+    first_response = client.post("/book", data=first)
     assert booking_count(app, first["email"]) == 1
+    assert first_response.status_code == 302
 
-    client.post("/book", data=second)
+    second_response = client.post("/book", data=second)
     assert booking_count(app, second["email"]) == 0
+    assert second_response.status_code == 400
+    assert b"That appointment time is already booked." in second_response.data
+    assert (
+        b'name="date" value="' + second["date"].encode() + b'"'
+        in second_response.data
+    )
+    assert (
+        b'name="time" value="' + second["time"].encode() + b'"'
+        in second_response.data
+    )
+    assert (
+        b'name="name" value="' + second["name"].encode() + b'"'
+        in second_response.data
+    )
+    assert (
+        b'name="email" value="' + second["email"].encode() + b'"'
+        in second_response.data
+    )
+
+
+def test_cancelled_appointment_does_not_block_new_booking(app, client, login):
+    login()
+    form = valid_booking("replacement@example.test")
+    with client.session_transaction() as session:
+        user_id = session["user_id"]
+    with app.app_context():
+        connection = db.get_db()
+        connection.execute(
+            "INSERT INTO appointments "
+            "(user_id, service_id, client_name, client_email, date, time, status) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (
+                user_id,
+                int(form["service"]),
+                "Previous Client",
+                "previous@example.test",
+                form["date"],
+                form["time"],
+                "cancelled"
+            )
+        )
+        connection.commit()
+
+    response = client.post("/book", data=form)
+
+    assert response.status_code == 302
+    assert response.headers["Location"] == "/appointments"
+    assert booking_count(app, form["email"]) == 1
