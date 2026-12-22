@@ -92,6 +92,8 @@ def register():
                 "Username must be 3-32 characters and contain only "
                 "letters, numbers, and underscores."
             )
+        elif not password.strip():
+            error = "Password cannot consist only of whitespace."
         elif len(password) < 8:
             error = "Password must be at least 8 characters long."
 
